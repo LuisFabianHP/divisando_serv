@@ -1,10 +1,20 @@
 const express = require('express');
 const router = express.Router();
-const validateApiKey = require('@middlewares/validateApiKey');
 const { getConnectionStatus } = require('@config/database');
 
-// Endpoint para verificar el estado de la API
-// Health checks should be public to support uptime monitoring.
+const redirectUnauthorizedHealthRequest = (req, res, next) => {
+    const apiKey = process.env.API_KEY;
+    const providedApiKey = req.headers['x-api-key'];
+
+    if (apiKey && providedApiKey === apiKey) {
+        return next();
+    }
+
+    return res.redirect(302, process.env.PUBLIC_WEBSITE_URL || 'https://divisando.com');
+};
+
+router.use('/health', redirectUnauthorizedHealthRequest);
+
 router.get('/health', async (req, res) => {
     try {
         const dbStatus = await getConnectionStatus();
@@ -25,8 +35,7 @@ router.get('/health', async (req, res) => {
     }
 });
 
-// Endpoint para verificar el estado de MongoDB
-router.get('/health/database', validateApiKey, async (req, res) => {
+router.get('/health/database', async (req, res) => {
     try {
         const dbStatus = await getConnectionStatus();
         
