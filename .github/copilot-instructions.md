@@ -32,6 +32,12 @@ Estas reglas son obligatorias para cualquier cambio en este repositorio.
 - Usar ese skill para: validación de cron, secuencia de pruebas, push, promoción a `main` y release de Railway.
 - Este archivo (`copilot-instructions.md`) conserva solo reglas obligatorias siempre activas.
 
+## Scripts de Postman
+
+- Las instrucciones específicas para scripts pre-request y post-response están en `.github/instructions/postman-scripts.instructions.md`.
+- Mantener estas instrucciones solo en este repositorio: aquí se define, prueba y documenta el contrato de la API.
+- Nunca incluir tokens, API keys, cookies ni respuestas con datos sensibles en ejemplos, colecciones o scripts.
+
 ## Reglas obligatorias
 
 1. Todo desarrollo funcional se hace en `dev-api-task`.
