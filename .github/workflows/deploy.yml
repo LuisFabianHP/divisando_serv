@@ -69,6 +69,7 @@ jobs:
             API_CROS_DOMAINS=http://api.divisando.com
             EXCHANGE_RATE_API_URL=https://v6.exchangerate-api.com/v6/
             EXCHANGE_RATE_CRON=0 */6 * * *
+            EXCHANGE_RATE_CRON_ENABLED=false
             EXCHANGE_RATE_CURRENCIES=USD\,MXN\,EUR\,CAD
             EXCHANGE_RATE_RECENT_HOURS=6
             GOOGLE_CLIENT_ID=371321945658-42p70d0derv97s034dqf5vs2ajq2si9p.apps.googleusercontent.com

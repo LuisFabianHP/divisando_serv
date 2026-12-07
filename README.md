@@ -300,6 +300,7 @@ Variables esenciales:
   - El cliente puede usar este valor para ajustar su timer sin redeploy.
 - `SCHEDULER_AUDIENCE` - URL exacta del endpoint interno usada como audiencia del token OIDC
 - `SCHEDULER_SERVICE_ACCOUNT_EMAIL` - Cuenta de servicio autorizada para ejecutar la actualización programada
+- `EXCHANGE_RATE_CRON_ENABLED` - Habilita el cron interno; usa `false` cuando Cloud Scheduler administra la ejecución
 
 **Ejemplo seguro para pruebas:**
 ```
