@@ -59,6 +59,7 @@ jobs:
           flags: |
             --allow-unauthenticated
             --port=5000
+            --service-account=divisando-cloudrun@project-7460e8b4-3f5e-4c2f-9c9.iam.gserviceaccount.com
             --vpc-connector=conector-run
             --vpc-egress=all-traffic
           env_vars: |
@@ -70,9 +71,10 @@ jobs:
             EXCHANGE_RATE_CRON=0 */6 * * *
             EXCHANGE_RATE_CURRENCIES=USD\,MXN\,EUR\,CAD
             EXCHANGE_RATE_RECENT_HOURS=6
-            GOOGLE_CLIENT_ID=402774441136-ft8e3v1tdueqcl00kfas0asbgek5hejj.apps.googleusercontent.com
-            GOOGLE_WEB_CLIENT_ID=402774441136-ft8e3v1tdueqcl00kfas0asbgek5hejj.apps.googleusercontent.com
-            GOOGLE_ANDROID_CLIENT_ID=402774441136-82go6dv7an0jba53i5ts0797o27cjn2u.apps.googleusercontent.com
+            GOOGLE_CLIENT_ID=371321945658-42p70d0derv97s034dqf5vs2ajq2si9p.apps.googleusercontent.com
+            GOOGLE_WEB_CLIENT_ID=371321945658-42p70d0derv97s034dqf5vs2ajq2si9p.apps.googleusercontent.com
+            GOOGLE_ANDROID_CLIENT_ID=371321945658-dqhq5a25bn8t47k1mdq86okmn7stgf1b.apps.googleusercontent.com
+            GOOGLE_CLIENT_IDS=402774441136-ft8e3v1tdueqcl00kfas0asbgek5hejj.apps.googleusercontent.com\,371321945658-42p70d0derv97s034dqf5vs2ajq2si9p.apps.googleusercontent.com
             JWT_EXPIRES_IN=7d
             JWT_REFRESH_EXPIRES_IN=7d
             RATE_LIMIT_STORE_MAX_ENTRIES=5000
@@ -86,10 +88,12 @@ jobs:
             MAILGUN_REGION=us
             MAILGUN_BASE_URL=https://api.mailgun.net
             APP_RATE_POLL_INTERVAL_MINUTES=30
-            MONGO_URI=${{ secrets.MONGO_URI }}
-            JWT_SECRET=${{ secrets.JWT_SECRET }}
-            JWT_REFRESH_SECRET=${{ secrets.JWT_REFRESH_SECRET }}
-            API_KEY=${{ secrets.API_KEY }}
-            EXCHANGE_RATE_API_KEY=${{ secrets.EXCHANGE_RATE_API_KEY }}
-            GOOGLE_CLIENT_SECRET=${{ secrets.GOOGLE_CLIENT_SECRET }}
-            MAILGUN_API_KEY=${{ secrets.MAILGUN_API_KEY }}
+            SCHEDULER_AUDIENCE=https://api.divisando.com/internal/exchange-rates/refresh
+            SCHEDULER_SERVICE_ACCOUNT_EMAIL=cloud-scheduler-rates@project-7460e8b4-3f5e-4c2f-9c9.iam.gserviceaccount.com
+          secrets: |
+            MONGO_URI=divisando-mongo-uri:2
+            JWT_SECRET=divisando-jwt-secret:2
+            JWT_REFRESH_SECRET=divisando-jwt-refresh-secret:2
+            API_KEY=divisando-api-key:2
+            EXCHANGE_RATE_API_KEY=divisando-exchange-rate-api-key:2
+            MAILGUN_API_KEY=divisando-mailgun-api-key:2
