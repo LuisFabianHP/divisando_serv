@@ -65,7 +65,12 @@ connectDB()
     scheduleCleanup(); // Tarea de limpieza de usuarios no verificados
     scheduleMemoryMonitor(); // Monitoreo de memoria cada 5min
     scheduleGarbageCollector(); // Garbage collection cada 30min
-    scheduleExchangeRates(); // Tarea de tasas de cambio por cron
+    const exchangeCronEnabled = normalizeEnvValue(process.env.EXCHANGE_RATE_CRON_ENABLED || 'true').toLowerCase() !== 'false';
+    if (exchangeCronEnabled) {
+      scheduleExchangeRates(); // Tarea de tasas de cambio por cron
+    } else {
+      console.log('⏸️ Cron interno de tasas deshabilitado; se espera Cloud Scheduler.');
+    }
 
     const enableAggressiveMemoryLog = String(process.env.MEMORY_LOG_ENABLED || '').toLowerCase() === 'true';
     if (enableAggressiveMemoryLog) {
