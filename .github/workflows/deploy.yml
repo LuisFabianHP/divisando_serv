@@ -97,3 +97,11 @@ jobs:
             API_KEY=divisando-api-key:2
             EXCHANGE_RATE_API_KEY=divisando-exchange-rate-api-key:2
             MAILGUN_API_KEY=divisando-mailgun-api-key:2
+
+      - name: Enviar tráfico a la última revisión
+        run: |
+          gcloud run services update-traffic "$SERVICE_NAME" \
+            --project "$PROJECT_ID" \
+            --region "$REGION" \
+            --to-latest \
+            --quiet
