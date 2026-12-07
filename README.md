@@ -298,6 +298,8 @@ Variables esenciales:
   - **Pruebas:** `30`
   - **Producción:** `60`
   - El cliente puede usar este valor para ajustar su timer sin redeploy.
+- `SCHEDULER_AUDIENCE` - URL exacta del endpoint interno usada como audiencia del token OIDC
+- `SCHEDULER_SERVICE_ACCOUNT_EMAIL` - Cuenta de servicio autorizada para ejecutar la actualización programada
 
 **Ejemplo seguro para pruebas:**
 ```

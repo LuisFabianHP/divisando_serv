@@ -9,7 +9,6 @@ const {
 const validateJWT = require('@middlewares/validateJWT');
 const router = express.Router();
 
-
 // Nueva ruta para obtener monedas disponibles (protegido con JWT)
 router.get('/currencies', validateJWT, getAvailableCurrencies);
 

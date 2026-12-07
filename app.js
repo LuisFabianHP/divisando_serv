@@ -20,6 +20,7 @@ const app = express();
 const exchangeRoutes = require('@routes/exchangeRoutes');
 const authRoutes = require('@routes/authRoutes');
 const healthRoutes = require('@routes/healthRoutes');
+const internalRoutes = require('@routes/internalRoutes');
 const getSiteIP = require('@tasks/getSiteIP');
 // Configurar CORS
 const originValues = (process.env.API_CROS_DOMAINS || 'http://localhost:5000').split(',').map(item => item.trim());
@@ -37,6 +38,7 @@ app.use(express.json()); // Parseo de JSON
 // Rutas publicas de health
 app.use('/', healthRoutes);
 app.use('/api', healthRoutes);
+app.use('/internal', internalRoutes);
 
 // Rutas protegidas
 app.use('/exchange', validateApiKey, validateUserAgent, apiRateLimiter, exchangeRoutes);
