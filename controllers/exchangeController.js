@@ -3,7 +3,7 @@ const CurrentExchangeRate = require('@models/CurrentExchangeRate');
 const AvailableCurrencies = require('@models/AvailableCurrencies');
 const RateChangeAlert = require('@models/RateChangeAlert');
 const { apiLogger } = require('@utils/logger');
-const { updateExchangeRates } = require('@tasks/fetchExchangeRates');
+const { updateExchangeRates, runExchangeRatesTask } = require('@tasks/fetchExchangeRates');
 
 const EMPTY_COLLECTION_USER_MESSAGE =
   'No hay tasas de cambio disponibles en este momento. Se inicio una sincronizacion automatica; intenta nuevamente en unos minutos.';
@@ -361,6 +361,20 @@ const triggerExchangeRatesRefresh = async (req, res, next) => {
   }
 };
 
+const triggerExchangeRatesRefreshFromScheduler = async (req, res, next) => {
+  try {
+    const result = await runExchangeRatesTask();
+    const status = result.completed ? 200 : (result.started ? 503 : 202);
+    return res.status(status).json({
+      success: !result.started || result.completed,
+      ...result,
+    });
+  } catch (error) {
+    apiLogger.error(`Error en ejecución programada de tasas: ${error.message}`);
+    next(error);
+  }
+};
+
 const buildSyntheticRateChangeAlert = async (base, target) => {
   const latestBaseDoc = await getCurrentExchangeRate(base);
   if (!latestBaseDoc) {
@@ -479,5 +493,6 @@ module.exports = {
   getComparisonData,
   getAvailableCurrencies,
   triggerExchangeRatesRefresh,
+  triggerExchangeRatesRefreshFromScheduler,
   getRateChangeAlerts,
 };

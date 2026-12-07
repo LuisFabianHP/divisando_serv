@@ -319,7 +319,7 @@ async function updateExchangeRates() {
   if (exchangeRatesRunning) {
     if (now - exchangeRatesRunStartedAt < MAX_RUN_DURATION_MS) {
       taskLogger.warn('La actualización de tasas ya está en ejecución. Saltando nueva ejecución.');
-      return;
+      return { started: false, reason: 'already-running' };
     }
     taskLogger.warn('Una ejecución previa de tasas excedió el tiempo máximo. Se inicia una nueva.');
   }
@@ -328,6 +328,8 @@ async function updateExchangeRates() {
   exchangeRatesRunning = true;
   exchangeRatesRunStartedAt = now;
   taskLogger.info(`|| Inicio de la extracción de tasas de cambio ||`);
+  let failedCurrencies = 0;
+  let rateLimited = false;
 
   try {
     const selectedCurrencies = await getSelectedCurrencies();
@@ -345,8 +347,10 @@ async function updateExchangeRates() {
       } catch (error) {
         if (error.status === RATE_LIMIT_ERROR) {
           taskLogger.warn(`Error 429 detectado. El proceso de extracción se detubo debido al límite de peticiones.`);
-          return; // Detener todo el proceso inmediatamente
+          rateLimited = true;
+          break;
         } else {
+          failedCurrencies += 1;
           taskLogger.error(`Error inesperado al procesar ${baseCurrency}: ${error.message}`);
           console.error(`Error inesperado al procesar ${baseCurrency}. Consulta los logs para más detalles.`);
         }
@@ -358,11 +362,18 @@ async function updateExchangeRates() {
   } catch (error) {
     taskLogger.error(`Error durante la actualización de tasas de cambio: ${error.message}`);
     console.error('Error durante la actualización de tasas de cambio. Consulta los logs para más detalles.');
+    failedCurrencies += 1;
   } finally {
     if (runId === exchangeRatesRunId) {
       exchangeRatesRunning = false;
     }
   }
+  return {
+    started: true,
+    completed: failedCurrencies === 0 && !rateLimited,
+    reason: rateLimited ? 'rate-limited' : (failedCurrencies > 0 ? 'partial-failure' : null),
+    failedCurrencies,
+  };
 }
 
 const runExchangeRates = taskErrorHandler(updateExchangeRates);
@@ -393,6 +404,7 @@ const stopExchangeRates = () => {
 
 module.exports = {
   updateExchangeRates: runExchangeRates,
+  runExchangeRatesTask: updateExchangeRates,
   scheduleExchangeRates,
   stopExchangeRates,
 };
