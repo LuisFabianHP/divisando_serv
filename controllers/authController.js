@@ -285,21 +285,35 @@ const loginWithGoogle = async (req, res, next) => {
             return res.status(401).json({ success: false, error: 'token_google_invalido' });
         }
 
-        const { sub: googleId, email, name } = payload;
+        const { sub: googleId, email, email_verified: emailVerified, name } = payload;
+        const normalizedEmail = String(email || '').trim().toLowerCase();
+
+        if (!googleId || !normalizedEmail || emailVerified !== true) {
+            apiLogger.warn('Google idToken sin identidad verificada suficiente');
+            return res.status(401).json({ success: false, error: 'token_google_invalido' });
+        }
 
         // Buscar o crear usuario
-        let user = await User.findOne({ providerId: googleId, provider: 'google', ...activeOrLegacyStatusFilter });
+        let user = await User.findOne({ providerId: googleId, ...activeOrLegacyStatusFilter });
+
+        if (!user) {
+            user = await User.findOne({ email: normalizedEmail, ...activeOrLegacyStatusFilter });
+        }
 
         if (!user) {
             // Crear nuevo usuario
             user = await User.create({
                 username: name,
-                email: email,
+                email: normalizedEmail,
                 provider: 'google',
                 providerId: googleId,
                 isVerified: true, // Los usuarios de Google ya están verificados
                 refreshToken: '',
             });
+        } else if (user.providerId !== googleId || user.provider !== 'google') {
+            user.provider = 'google';
+            user.providerId = googleId;
+            user.isVerified = true;
         }
 
         // Generar Refresh Token y calcular fecha de expiración

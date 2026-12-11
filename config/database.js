@@ -7,6 +7,23 @@ let consecutiveFailures = 0;
 const MAX_CONSECUTIVE_FAILURES = 3;
 const CIRCUIT_BREAKER_TIMEOUT = 60000; // 1 minuto
 
+const removeLegacyUsernameUniqueIndex = async () => {
+    const collectionExists = await mongoose.connection.db
+        .listCollections({ name: 'user' }, { nameOnly: true })
+        .hasNext();
+    if (!collectionExists) return;
+
+    const users = mongoose.connection.db.collection('user');
+    const usernameIndex = (await users.indexes()).find(
+        (index) => index.name === 'username_1' && index.unique === true
+    );
+
+    if (usernameIndex) {
+        await users.dropIndex(usernameIndex.name);
+        console.log('✅ Índice único legado username_1 eliminado');
+    }
+};
+
 /**
  * Obtiene el tipo de error de MongoDB
  * @param {Error} error - Error capturado
@@ -103,6 +120,7 @@ const connectDB = async (retries = 5, initialDelay = 3000, connectionTimeout = 1
         maxIdleTimeMS,
       });
 
+      await removeLegacyUsernameUniqueIndex();
       console.log(`✅ MongoDB Connected: ${conn.connection.host}`);
       connectionStatus = 'connected';
       consecutiveFailures = 0; // Reset en conexión exitosa
