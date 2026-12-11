@@ -1,0 +1,108 @@
+name: CI/CD Despliegue Continuo a Cloud Run
+
+on:
+  push:
+    branches:
+      - main
+
+env:
+  PROJECT_ID: project-7460e8b4-3f5e-4c2f-9c9
+  REGION: us-central1
+  REPOSITORY: app-repo
+  SERVICE_NAME: divisando-api
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      # 1. Descargar el código
+      - name: Checkout del código
+        uses: actions/checkout@v4
+
+      # 2. Autenticación en Google Cloud con WIF
+      - name: Autenticación en Google Cloud con WIF
+        id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.WIF_PROVIDER }}
+          service_account: ${{ secrets.WIF_SERVICE_ACCOUNT }}
+          token_format: 'access_token'
+          export_environment_variables: true
+
+      # 3. Autenticar Docker con Artifact Registry
+      - name: Login en Artifact Registry para Docker
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGION }}-docker.pkg.dev
+          username: 'oauth2accesstoken'
+          password: ${{ steps.auth.outputs.access_token }}
+
+      # 4. Compilar y subir la imagen
+      - name: Compilar y subir imagen Docker
+        run: |
+          IMAGE_TAG="${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPOSITORY }}/${{ env.SERVICE_NAME }}:${{ github.sha }}"
+          docker build -t "$IMAGE_TAG" .
+          docker push "$IMAGE_TAG"
+          echo "IMAGE_TAG=$IMAGE_TAG" >> $GITHUB_ENV
+
+      # 5. Desplegar en Cloud Run con IP Fija y Variables de Entorno
+      - name: Desplegar en Cloud Run
+        uses: google-github-actions/deploy-cloudrun@v2
+        with:
+          service: ${{ env.SERVICE_NAME }}
+          region: ${{ env.REGION }}
+          image: ${{ env.IMAGE_TAG }}
+          flags: |
+            --allow-unauthenticated
+            --port=5000
+            --service-account=divisando-cloudrun@project-7460e8b4-3f5e-4c2f-9c9.iam.gserviceaccount.com
+            --vpc-connector=conector-run
+            --vpc-egress=all-traffic
+          env_vars: |
+            NODE_ENV=production
+            API_NAME=Divisando API Server
+            API_ALLOWED_USER_AGENTS=DivisandoApp/1.0
+            API_CROS_DOMAINS=http://api.divisando.com
+            EXCHANGE_RATE_API_URL=https://v6.exchangerate-api.com/v6/
+            EXCHANGE_RATE_CRON=0 */6 * * *
+            EXCHANGE_RATE_CRON_ENABLED=false
+            EXCHANGE_RATE_CURRENCIES=USD\,MXN\,EUR\,CAD
+            EXCHANGE_RATE_RECENT_HOURS=6
+            GOOGLE_CLIENT_ID=371321945658-42p70d0derv97s034dqf5vs2ajq2si9p.apps.googleusercontent.com
+            GOOGLE_WEB_CLIENT_ID=371321945658-42p70d0derv97s034dqf5vs2ajq2si9p.apps.googleusercontent.com
+            GOOGLE_ANDROID_CLIENT_ID=371321945658-dqhq5a25bn8t47k1mdq86okmn7stgf1b.apps.googleusercontent.com
+            GOOGLE_CLIENT_IDS=402774441136-ft8e3v1tdueqcl00kfas0asbgek5hejj.apps.googleusercontent.com\,371321945658-42p70d0derv97s034dqf5vs2ajq2si9p.apps.googleusercontent.com
+            JWT_EXPIRES_IN=7d
+            JWT_REFRESH_EXPIRES_IN=7d
+            RATE_LIMIT_STORE_MAX_ENTRIES=5000
+            MONGO_MAX_POOL_SIZE=10
+            MONGO_MIN_POOL_SIZE=2
+            MONGO_MAX_IDLE_MS=60000
+            MEMORY_MONITOR_CRON=*/5 * * * *
+            GC_CRON=*/30 * * * *
+            MAILGUN_DOMAIN=mail.divisando.com
+            MAIL_FROM_EMAIL=noreply@mail.divisando.com
+            MAILGUN_REGION=us
+            MAILGUN_BASE_URL=https://api.mailgun.net
+            APP_RATE_POLL_INTERVAL_MINUTES=30
+            SCHEDULER_AUDIENCE=https://api.divisando.com/internal/exchange-rates/refresh
+            SCHEDULER_SERVICE_ACCOUNT_EMAIL=cloud-scheduler-rates@project-7460e8b4-3f5e-4c2f-9c9.iam.gserviceaccount.com
+          secrets: |
+            MONGO_URI=divisando-mongo-uri:2
+            JWT_SECRET=divisando-jwt-secret:2
+            JWT_REFRESH_SECRET=divisando-jwt-refresh-secret:2
+            API_KEY=divisando-api-key:2
+            EXCHANGE_RATE_API_KEY=divisando-exchange-rate-api-key:2
+            MAILGUN_API_KEY=divisando-mailgun-api-key:2
+
+      - name: Enviar tráfico a la última revisión
+        run: |
+          gcloud run services update-traffic "$SERVICE_NAME" \
+            --project "$PROJECT_ID" \
+            --region "$REGION" \
+            --to-latest \
+            --quiet
