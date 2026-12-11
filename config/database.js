@@ -18,6 +18,11 @@ const MAX_CONSECUTIVE_FAILURES = 3;
 const CIRCUIT_BREAKER_TIMEOUT = 60000; // 1 minuto
 
 const removeLegacyUsernameUniqueIndex = async () => {
+    const collectionExists = await mongoose.connection.db
+        .listCollections({ name: 'user' }, { nameOnly: true })
+        .hasNext();
+    if (!collectionExists) return;
+
     const users = mongoose.connection.db.collection('user');
     const usernameIndex = (await users.indexes()).find(
         (index) => index.name === 'username_1' && index.unique === true
